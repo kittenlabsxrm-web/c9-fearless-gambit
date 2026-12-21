@@ -132,6 +132,14 @@ export interface GambitRecommendation {
   immediateScore: number;
   pinchScore: number;
   flexScore: number;
+  ebWinRate: number;
+  twoPlyNetScore: number;
+  anticipatedReply?: {
+    champion: string;
+    role: Role;
+    actionType: DraftActionType;
+    threatScore: number;
+  };
   seriesLeverageDelta: number; // percentage points
   tag: GambitTag;
   rationale: string;

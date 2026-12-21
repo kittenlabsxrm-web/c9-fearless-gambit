@@ -25,6 +25,7 @@ import {
 } from '../engine/gambitEngine';
 import { synthesizeMacroScript } from '../engine/macroScript';
 import { evaluateTeamPoolCliffs } from '../engine/poolCliff';
+import { renderMacroTimelineSvg } from './macroTimelineSvg';
 import type {
   FlexShockResult,
   Role,
@@ -375,8 +376,10 @@ export async function mountWarRoomApp(root: HTMLElement): Promise<void> {
                 <span>IMM ${r.immediateScore}</span>
                 <span>PINCH ${r.pinchScore}</span>
                 <span>FLEX ${r.flexScore}</span>
+                <span>2-PLY ${r.twoPlyNetScore}</span>
                 <span class="rec-leverage">BO5 +${r.seriesLeverageDelta}%</span>
               </div>
+              ${r.anticipatedReply ? `<div style="font-family:var(--font-mono);font-size:9.5px;color:#b7c9e6;">EXPECTED REPLY (${r.anticipatedReply.actionType.toUpperCase()}): <strong>${esc(r.anticipatedReply.champion)}</strong> (${r.anticipatedReply.role})</div>` : ''}
             </div>`;
         })
         .join('');
@@ -445,6 +448,7 @@ export async function mountWarRoomApp(root: HTMLElement): Promise<void> {
         </div>
         <div class="prob-track"><div class="prob-fill" style="width:${macro.seriesWinProbBlue}%"></div></div>
       </div>
+      ${renderMacroTimelineSvg(macro, blue.name, red.name)}
       <div class="macro-cards">
         <div class="macro-card">
           <div class="macro-k">06:00 VOIDGRUBS</div>

@@ -5,6 +5,7 @@ import {
   autoCompleteCurrentGame,
   computeBaitOptions,
   computeGambitRecommendations,
+  shrinkWinRate,
   simulateFlexShock,
 } from '../src/engine/gambitEngine';
 import { synthesizeMacroScript } from '../src/engine/macroScript';
@@ -19,6 +20,16 @@ describe('Pool Cliff, Gambit Engine & Macro Script', () => {
     const midCliff = cliffs.find((c) => c.role === 'MID')!;
     expect(midCliff.remainingComfort).toBe(2);
     expect(midCliff.severity).toBe('CLIFF');
+  });
+
+  it('applies Empirical Bayes shrinkage and returns 2-ply Expectimax replies', () => {
+    expect(shrinkWinRate(1, 1)).toBeLessThan(shrinkWinRate(8, 10));
+    const series = createSeriesState(SYNTHETIC_TEAMS[0], SYNTHETIC_TEAMS[1], 'BO5');
+    const recs = computeGambitRecommendations(series, 5);
+    expect(recs[0].anticipatedReply).toBeDefined();
+    expect(Number.isFinite(recs[0].twoPlyNetScore)).toBe(true);
+    expect(recs[0].ebWinRate).toBeGreaterThanOrEqual(0);
+    expect(recs[0].ebWinRate).toBeLessThanOrEqual(1);
   });
 
   it('produces valid Gambit recommendations, Bait options, and Flex Shock deltas', () => {

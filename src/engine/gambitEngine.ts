@@ -22,15 +22,31 @@ import type {
   TeamProfile,
 } from './types';
 
-function getChampionMastery(team: TeamProfile, champName: string): { score: number; role: Role | null; games: number; winRate: number } {
+/**
+ * Empirical Bayes shrinkage estimator preventing small-sample 1-game 100% WR
+ * noise from outranking established 10+ game pro signatures.
+ */
+export function shrinkWinRate(
+  wins: number,
+  games: number,
+  priorMean = 0.5,
+  priorStrength = 6,
+): number {
+  const safeGames = Math.max(0, games);
+  const safeWins = Math.max(0, Math.min(safeGames, wins));
+  return Number(((safeWins + priorMean * priorStrength) / (safeGames + priorStrength)).toFixed(3));
+}
+
+function getChampionMastery(team: TeamProfile, champName: string): { score: number; role: Role | null; games: number; winRate: number; ebWinRate: number } {
   const key = champName.toLowerCase();
-  let best = { score: 0, role: null as Role | null, games: 0, winRate: 0.5 };
+  let best = { score: 0, role: null as Role | null, games: 0, winRate: 0.5, ebWinRate: 0.5 };
   for (const player of team.players) {
     const entry = player.championPool.find((e) => e.champion.toLowerCase() === key);
     if (entry) {
-      const score = Math.min(35, entry.games * 3.8 + entry.winRate * 14);
+      const ebWinRate = shrinkWinRate(entry.winRate * entry.games, entry.games);
+      const score = Math.min(35, entry.games * 3.4 + ebWinRate * 16);
       if (score > best.score) {
-        best = { score, role: player.role, games: entry.games, winRate: entry.winRate };
+        best = { score, role: player.role, games: entry.games, winRate: entry.winRate, ebWinRate };
       }
     }
   }
@@ -51,6 +67,7 @@ function getAllRosterChampNames(teamA: TeamProfile, teamB: TeamProfile): string[
 export function computeGambitRecommendations(
   series: SeriesState,
   limit = 5,
+  enableLookahead = true,
 ): GambitRecommendation[] {
   const step = getActiveStep(series);
   if (!step) return [];
@@ -148,13 +165,13 @@ export function computeGambitRecommendations(
       rationale = `${step.type === 'ban' ? 'Banning' : 'Denying'} ${def.name} squeezes ${oppTeam.name} ${squeezedRole} pool toward cliff depth across the remaining ${gamesLeft} game(s).`;
     } else if (step.type === 'ban' && oppMastery.games >= 3) {
       tag = 'DENY SIGNATURE';
-      rationale = `${oppTeam.name} leans on ${def.name} (${oppMastery.games}g, ${Math.round(oppMastery.winRate * 100)}% WR).`;
+      rationale = `${oppTeam.name} leans on ${def.name} (${oppMastery.games}g, ${Math.round(oppMastery.ebWinRate * 100)}% EB WR).`;
     } else if (isFlex && step.type === 'pick' && step.phase === 1) {
       tag = 'FLEX SHIELD';
       rationale = `Hides lane identity across ${def.roles.join('/')} while keeping counter-pick flexibility open.`;
     } else if (myMastery.games >= 2) {
       tag = 'META ANCHOR';
-      rationale = `High comfort anchor (${myMastery.games}g, ${Math.round(myMastery.winRate * 100)}% WR) with strong curve stability.`;
+      rationale = `High comfort anchor (${myMastery.games}g, ${Math.round(myMastery.ebWinRate * 100)}% EB WR) with strong curve stability.`;
     } else {
       tag = 'META ANCHOR';
       rationale = `Balanced draft fit (${def.archetypes.slice(0, 2).join(', ')}) preserving later-game Fearless depth.`;
@@ -168,6 +185,8 @@ export function computeGambitRecommendations(
       immediateScore: Math.round(immediateScore),
       pinchScore: Math.round(pinchScore),
       flexScore: Math.round(flexScore),
+      ebWinRate: step.type === 'ban' ? oppMastery.ebWinRate : myMastery.ebWinRate,
+      twoPlyNetScore: totalScore,
       seriesLeverageDelta,
       tag,
       rationale,
@@ -175,6 +194,37 @@ export function computeGambitRecommendations(
   }
 
   candidates.sort((a, b) => b.totalScore - a.totalScore);
+
+  // 2-Ply Expectimax lookahead on top 8 candidates (skipped when called at depth > 0)
+  const topSlice = candidates.slice(0, Math.min(8, candidates.length));
+  if (enableLookahead && topSlice.length > 0) {
+    for (const cand of topSlice) {
+      const cloned: SeriesState = {
+        ...series,
+        games: series.games.map((g, idx) =>
+          idx === series.currentGameIndex ? { ...g, actions: [...g.actions] } : g,
+        ),
+      };
+      const applied = applyDraftAction(cloned, cand.champion, cand.primaryRole);
+      if (!applied) continue;
+      const nextStep = getActiveStep(cloned);
+      if (!nextStep) continue;
+      const replies = computeGambitRecommendations(cloned, 1, false);
+      if (replies.length > 0) {
+        const bestReply = replies[0];
+        cand.anticipatedReply = {
+          champion: bestReply.champion,
+          role: bestReply.primaryRole,
+          actionType: nextStep.type,
+          threatScore: bestReply.totalScore,
+        };
+        cand.twoPlyNetScore = Math.round(cand.totalScore - bestReply.totalScore * 0.28);
+      }
+    }
+    topSlice.sort((a, b) => b.twoPlyNetScore - a.twoPlyNetScore);
+    return topSlice.slice(0, limit);
+  }
+
   return candidates.slice(0, limit);
 }
 
