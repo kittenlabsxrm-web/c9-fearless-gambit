@@ -390,10 +390,15 @@ export async function mountWarRoomApp(root: HTMLElement): Promise<void> {
         <div class="bait-title">BAIT &amp; TRADE LINE (BO5 NET +${(b.seriesGainPct - b.immediateCostPct).toFixed(1)}%)</div>
         <p class="bait-copy">${esc(b.rationale)}</p>
       `;
-    } else {
+    } else if (series.currentGameIndex + 1 >= series.games.length) {
       baitBox.innerHTML = `
         <div class="bait-title">BAIT &amp; TRADE LINE</div>
         <p class="bait-copy">Final deciding game reached. Prioritize pure comfort mastery and win-condition execution over future pool traps.</p>
+      `;
+    } else {
+      baitBox.innerHTML = `
+        <div class="bait-title">BAIT &amp; TRADE LINE</div>
+        <p class="bait-copy">All high-priority opponent comfort anchors are currently drafted or vaulted. Shift focus to synergistic team-comp wins.</p>
       `;
     }
 
@@ -460,7 +465,7 @@ export async function mountWarRoomApp(root: HTMLElement): Promise<void> {
       <p class="macro-line"><strong style="color:#ff8fa3;">Red Win Cond:</strong> ${esc(macro.winConditions.red)}</p>
     `;
 
-    // Render Flex Shock result if simulated
+    // Render Flex Shock result if simulated (or reset stale text cleanly)
     if (lastShock) {
       shockResultEl.innerHTML = `
         <div><strong>${esc(lastShock.headline)}</strong> | Blue Stress Δ: ${lastShock.stressDeltaBlue >= 0 ? '+' : ''}${lastShock.stressDeltaBlue} | Red Stress Δ: ${lastShock.stressDeltaRed >= 0 ? '+' : ''}${lastShock.stressDeltaRed} | Bo5 Shift: <strong>${lastShock.seriesLeverageShiftPct >= 0 ? '+' : ''}${lastShock.seriesLeverageShiftPct}%</strong></div>
@@ -468,6 +473,8 @@ export async function mountWarRoomApp(root: HTMLElement): Promise<void> {
           ${lastShock.counterResponses.map((cr) => `&bull; <strong>${esc(cr.champion)} (${cr.role})</strong>: ${esc(cr.reason)}`).join('<br/>')}
         </div>
       `;
+    } else {
+      shockResultEl.textContent = 'Pick a surprise flex champion and lane to test instant pool stress delta and counter-picks.';
     }
 
     debugMeta.textContent = `TELEMETRY | ${activeBundle.source} | G${game.gameNumber} | VAULT ${vault.size}`;

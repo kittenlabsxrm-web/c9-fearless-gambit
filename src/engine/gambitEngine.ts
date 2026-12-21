@@ -197,12 +197,13 @@ export function computeBaitOptions(series: SeriesState): BaitOption[] {
 
   const options: BaitOption[] = [];
   for (const cliff of cliffs) {
-    if (cliff.remainingComfort >= 2 && cliff.remainingComfort <= 5 && cliff.topRemaining.length > 0) {
+    if (cliff.remainingComfort >= 2 && cliff.topRemaining.length > 0) {
       const signature = cliff.topRemaining[0];
       const def = resolveChampion(signature);
       if (isChampionAvailable(series, signature)) {
         const immediateCostPct = Number((1.1 + (def.midPower / 10) * 1.3).toFixed(1));
-        const seriesGainPct = Number((2.8 + (gamesLeft * 0.9) + (cliff.remainingComfort <= 3 ? 1.8 : 0)).toFixed(1));
+        const squeezeBonus = cliff.remainingComfort <= 3 ? 2.1 : cliff.remainingComfort <= 6 ? 1.1 : 0.4;
+        const seriesGainPct = Number((2.6 + gamesLeft * 0.85 + squeezeBonus).toFixed(1));
         options.push({
           champion: signature,
           opponentRole: cliff.role,
