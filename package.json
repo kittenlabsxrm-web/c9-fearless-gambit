@@ -1,0 +1,20 @@
+{
+  "name": "c9-fearless-gambit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FEARLESS GAMBIT: BO5 Hard Fearless Draft bait/pinch game tree, champion pool cliff visualizer, and 0-15 min macro script war room for Cloud9 x JetBrains Sky's The Limit Hackathon.",
+  "scripts": {
+    "dev": "vite --port 5180",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4180"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.9"
+  }
+}

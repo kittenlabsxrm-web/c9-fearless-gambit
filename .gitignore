@@ -1,0 +1,24 @@
+# Official GRID hackathon dataset (NEVER commit or redistribute)
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl.zst
+*_grid.jsonl*
+data/grid/
+
+# Local runtime/debug logs & secrets
+logs/
+*.log
+.env
+.env.local
+
+# Dependencies, build outputs, caches
+node_modules/
+dist/
+.wrangler/
+__pycache__/
+.venv/
+
+# Keep .idea/ and .junie/ trackable for JetBrains hackathon proof,
+# ignoring only local volatile workspace state
+.idea/workspace.xml
+.idea/shelf/
