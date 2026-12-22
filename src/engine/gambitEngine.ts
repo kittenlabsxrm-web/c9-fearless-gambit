@@ -69,6 +69,7 @@ export function computeGambitRecommendations(
   limit = 5,
   enableLookahead = true,
 ): GambitRecommendation[] {
+  if (!(limit > 0)) return [];
   const step = getActiveStep(series);
   if (!step) return [];
 
@@ -222,7 +223,7 @@ export function computeGambitRecommendations(
       }
     }
     topSlice.sort((a, b) => b.twoPlyNetScore - a.twoPlyNetScore);
-    return topSlice.slice(0, limit);
+    return [...topSlice, ...candidates.slice(topSlice.length)].slice(0, limit);
   }
 
   return candidates.slice(0, limit);
@@ -234,8 +235,9 @@ export function computeGambitRecommendations(
  */
 export function computeBaitOptions(series: SeriesState): BaitOption[] {
   const step = getActiveStep(series);
+  if (!step) return [];
   const { blue, red } = getSideTeams(series);
-  const oppSide: Side = step ? (step.side === 'blue' ? 'red' : 'blue') : 'red';
+  const oppSide: Side = step.side === 'blue' ? 'red' : 'blue';
   const oppTeam = oppSide === 'blue' ? blue : red;
   const gamesLeft = series.games.length - series.currentGameIndex;
   if (gamesLeft <= 1) return [];
@@ -282,16 +284,18 @@ export function simulateFlexShock(
   const { blue, red } = getSideTeams(series);
   const vaultKeys = new Set(getFearlessVault(series).keys());
   const usedBefore = getCurrentGameUsedSet(series);
+  const draftedBlue = getDraftedRolesForSide(series, 'blue');
+  const draftedRedBefore = getDraftedRolesForSide(series, 'red');
 
-  const blueBefore = getAverageStress(evaluateTeamPoolCliffs(blue, vaultKeys, usedBefore));
-  const redBefore = getAverageStress(evaluateTeamPoolCliffs(red, vaultKeys, usedBefore));
+  const blueBefore = getAverageStress(evaluateTeamPoolCliffs(blue, vaultKeys, usedBefore, draftedBlue));
+  const redBefore = getAverageStress(evaluateTeamPoolCliffs(red, vaultKeys, usedBefore, draftedRedBefore));
 
   const usedAfter = new Set(usedBefore);
   usedAfter.add(shockChampion.toLowerCase());
-  const draftedRed = new Set(getDraftedRolesForSide(series, 'red'));
+  const draftedRed = new Set(draftedRedBefore);
   draftedRed.add(assumedRole);
 
-  const blueAfter = getAverageStress(evaluateTeamPoolCliffs(blue, vaultKeys, usedAfter));
+  const blueAfter = getAverageStress(evaluateTeamPoolCliffs(blue, vaultKeys, usedAfter, draftedBlue));
   const redAfter = getAverageStress(evaluateTeamPoolCliffs(red, vaultKeys, usedAfter, draftedRed));
 
   const def = resolveChampion(shockChampion);

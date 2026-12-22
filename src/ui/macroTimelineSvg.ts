@@ -4,6 +4,15 @@ function nodeColor(side: Side): string {
   return side === 'blue' ? '#38F2FF' : '#FF4D6D';
 }
 
+function escapeText(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 export function renderMacroTimelineSvg(
   macro: MacroScript,
   blueName: string,
@@ -18,7 +27,7 @@ export function renderMacroTimelineSvg(
       time: '03:30',
       label: 'SCUTTLE',
       color: macro.tempoLean === 'EVEN SCALING' ? '#FFD166' : nodeColor(earlySide),
-      sub: macro.tempoLean === 'EVEN SCALING' ? 'EVEN' : earlySide === 'blue' ? blueName.slice(0, 8) : redName.slice(0, 8),
+      sub: macro.tempoLean === 'EVEN SCALING' ? 'EVEN' : Array.from((earlySide === 'blue' ? blueName : redName).toUpperCase()).slice(0, 8).join(''),
     },
     {
       x: 178,
@@ -58,7 +67,7 @@ export function renderMacroTimelineSvg(
         <circle cx="${n.x}" cy="44" r="3.5" fill="${n.color}" />
         <text x="${n.x}" y="22" text-anchor="middle" fill="#8DA4C4" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">${n.time}</text>
         <text x="${n.x}" y="70" text-anchor="middle" fill="#F4F8FF" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="800">${n.label}</text>
-        <text x="${n.x}" y="84" text-anchor="middle" fill="${n.color}" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">${n.sub.toUpperCase()}</text>
+        <text x="${n.x}" y="84" text-anchor="middle" fill="${n.color}" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">${escapeText(n.sub.toUpperCase())}</text>
       </g>`,
     )
     .join('');
